@@ -1,0 +1,24 @@
+[package]
+name = "oxide-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "oxide"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+gpui.workspace = true
+lsp-types.workspace = true
+oxide-core.workspace = true
+oxide-editor.workspace = true
+oxide-fs.workspace = true
+oxide-lsp.workspace = true
+oxide-terminal.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,22 @@
+{
+  "tasks": [
+    {
+      "label": "oxide: check workspace",
+      "command": "cargo",
+      "args": ["check", "--workspace"],
+      "group": "build"
+    },
+    {
+      "label": "oxide: test workspace",
+      "command": "cargo",
+      "args": ["test", "--workspace"],
+      "group": "test"
+    },
+    {
+      "label": "oxide: run release",
+      "command": "cargo",
+      "args": ["run", "--release", "-p", "oxide-ui"],
+      "group": "run"
+    }
+  ]
+}
