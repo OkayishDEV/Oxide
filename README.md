@@ -20,6 +20,25 @@
 
 ---
 
+## Screenshots
+
+### GPU-Rendered Editor, Interactive Minimap & Integrated Terminal (`Oxide Dark`)
+<p align="center">
+  <img src="assets/screenshot-editor.png" alt="Oxide IDE — Editor, Minimap, File Explorer & Integrated Terminal" width="100%" />
+</p>
+
+### Live Settings & 6 Built-in Themes (`Catppuccin Mocha`)
+<p align="center">
+  <img src="assets/screenshot-settings.png" alt="Oxide IDE — Interactive Settings & 6 Built-in Themes" width="100%" />
+</p>
+
+### Welcome Screen & Quick Actions (`Tokyo Night`)
+<p align="center">
+  <img src="assets/screenshot-welcome.png" alt="Oxide IDE — Welcome Screen in Tokyo Night" width="100%" />
+</p>
+
+---
+
 ## Why Oxide?
 
 Modern IDEs shouldn't eat gigabytes of RAM or stutter on large files just to render text. **Oxide** combines the speed and architecture of a native GPU-rendered Rust engine ([GPUI](https://www.gpui.rs/) + `ropey` + `tree-sitter`) with the daily-driver polish developers expect from VS Code and JetBrains:

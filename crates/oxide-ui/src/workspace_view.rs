@@ -805,6 +805,14 @@ impl WorkspaceView {
         touched_files
     }
 
+    pub fn open_initial_file(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_file_in_active_pane(path, None, window, cx);
+    }
+
+    pub fn open_settings_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings(window, cx);
+    }
+
     fn open_file_in_active_pane(
         &mut self,
         path: &Path,

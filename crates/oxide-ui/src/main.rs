@@ -20,14 +20,48 @@ use gpui::{
 use oxide_core::Settings;
 use std::path::PathBuf;
 
-fn resolve_initial_workspace() -> PathBuf {
-    if let Some(arg) = std::env::args().nth(1) {
-        let p = PathBuf::from(arg);
-        if p.is_dir() {
-            return p.canonicalize().unwrap_or(p);
+struct CliLaunchOptions {
+    workspace_root: PathBuf,
+    initial_files: Vec<PathBuf>,
+    theme_override: Option<String>,
+    open_settings: bool,
+}
+
+fn parse_cli_args() -> CliLaunchOptions {
+    let mut workspace_root: Option<PathBuf> = None;
+    let mut initial_files = Vec::new();
+    let mut theme_override = None;
+    let mut open_settings = false;
+
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--theme" {
+            theme_override = args.next();
+        } else if arg == "--settings" {
+            open_settings = true;
+        } else {
+            let p = PathBuf::from(&arg);
+            if p.is_dir() && workspace_root.is_none() {
+                workspace_root = Some(p.canonicalize().unwrap_or(p));
+            } else if p.is_file() {
+                let canon = p.canonicalize().unwrap_or(p);
+                if workspace_root.is_none() {
+                    if let Some(parent) = canon.parent() {
+                        workspace_root = Some(parent.to_path_buf());
+                    }
+                }
+                initial_files.push(canon);
+            }
         }
     }
-    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+
+    CliLaunchOptions {
+        workspace_root: workspace_root
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
+        initial_files,
+        theme_override,
+        open_settings,
+    }
 }
 
 fn resolve_available_font(preferred: &str, fallbacks: &[&str], installed: &[String]) -> String {
@@ -61,8 +95,14 @@ fn main() {
         .expect("failed to initialize Tokio runtime");
     let tokio_handle = tokio_rt.handle().clone();
 
-    let workspace_root = resolve_initial_workspace();
+    let cli = parse_cli_args();
+    let workspace_root = cli.workspace_root;
+    let initial_files = cli.initial_files;
+    let open_settings = cli.open_settings;
     let mut settings = Settings::load_or_default();
+    if let Some(theme_name) = cli.theme_override {
+        settings.theme = theme_name;
+    }
 
     Application::new().run(move |cx: &mut App| {
         bind_default_keys(cx);
@@ -120,13 +160,20 @@ fn main() {
             },
             move |window, cx| {
                 cx.new(|cx| {
-                    WorkspaceView::new(
+                    let mut ws = WorkspaceView::new(
                         workspace_root.clone(),
                         settings.clone(),
                         tokio_handle.clone(),
                         window,
                         cx,
-                    )
+                    );
+                    for file in &initial_files {
+                        ws.open_initial_file(file, window, cx);
+                    }
+                    if open_settings {
+                        ws.open_settings_modal(window, cx);
+                    }
+                    ws
                 })
             },
         )
