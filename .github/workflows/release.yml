@@ -1,0 +1,96 @@
+name: Release Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to attach binaries to (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-release:
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: oxide-linux-x86_64
+            bin: oxide
+            archive: tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: oxide-macos-arm64
+            bin: oxide
+            archive: tar.gz
+          - os: macos-13
+            target: x86_64-apple-darwin
+            artifact: oxide-macos-x86_64
+            bin: oxide
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: oxide-windows-x86_64
+            bin: oxide.exe
+            archive: zip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig1-dev libvulkan-dev pkg-config
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }} -p oxide-ui
+
+      - name: Package tar.gz (Linux / macOS)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          OUT_NAME="${{ matrix.artifact }}-${TAG}.tar.gz"
+          mkdir -p dist/oxide
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/oxide/
+          cp README.md LICENSE-MIT LICENSE-APACHE dist/oxide/
+          tar -czf "dist/${OUT_NAME}" -C dist oxide
+          echo "ASSET_PATH=dist/${OUT_NAME}" >> "$GITHUB_ENV"
+
+      - name: Package zip (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          $outName = "${{ matrix.artifact }}-$tag.zip"
+          New-Item -ItemType Directory -Force -Path dist/oxide | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/oxide/
+          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE dist/oxide/
+          Compress-Archive -Path dist/oxide/* -DestinationPath "dist/$outName" -Force
+          Add-Content -Path $env:GITHUB_ENV -Value "ASSET_PATH=dist/$outName"
+
+      - name: Upload binary to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          gh release upload "$TAG" "$ASSET_PATH" --clobber
