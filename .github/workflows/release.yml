@@ -35,7 +35,7 @@ jobs:
             artifact: oxide-macos-arm64
             bin: oxide
             archive: tar.gz
-          - os: macos-13
+          - os: macos-latest
             target: x86_64-apple-darwin
             artifact: oxide-macos-x86_64
             bin: oxide
@@ -89,6 +89,7 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "ASSET_PATH=dist/$outName"
 
       - name: Upload binary to GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
